@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Paper Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #0d0d0d;
+            --paper: #f5f0e8;
+            --cream: #ede8dc;
+            --accent: #c8472b;
+            --accent2: #2b6cb0;
+            --muted: #8a8070;
+            --white: #ffffff;
+            --border: #d4cfc4;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--paper);
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.4;
+        }
+
+        /* layout */
+        .page {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 100vh;
+        }
+
+        /* LEFT PANEL */
+        .left-panel {
+            background: var(--ink);
+            color: var(--paper);
+            padding: 60px 56px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .left-panel::after {
+            content: '';
+            position: absolute;
+            bottom: -120px;
+            left: -80px;
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(200,71,43,0.15) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .logo-mark {
+            width: 36px;
+            height: 36px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .logo-text {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .hero-content {
+            animation: fadeUp 0.7s 0.1s ease both;
+        }
+
+        .issue-tag {
+            display: inline-block;
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 4px 10px;
+            margin-bottom: 28px;
+        }
+
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(42px, 5vw, 64px);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.02em;
+            margin-bottom: 24px;
+        }
+
+        .hero-title span {
+            color: var(--accent);
+            font-style: italic;
+        }
+
+        .hero-desc {
+            font-size: 15px;
+            font-weight: 300;
+            line-height: 1.8;
+            color: #a09880;
+            max-width: 380px;
+        }
+
+        .agent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: fadeUp 0.7s 0.2s ease both;
+        }
+
+        .agent-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            border: 1px solid #1e1e1e;
+            background: #111;
+            transition: border-color 0.3s;
+        }
+
+        .agent-item:hover { border-color: #333; }
+
+        .agent-num {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #2a2a2a;
+            line-height: 1;
+            min-width: 28px;
+        }
+
+        .agent-info { flex: 1; }
+
+        .agent-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--paper);
+            margin-bottom: 2px;
+        }
+
+        .agent-role {
+            font-size: 11px;
+            color: #555;
+            letter-spacing: 0.05em;
+        }
+
+        .agent-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #2a2a2a;
+        }
+
+        /* RIGHT PANEL */
+        .right-panel {
+            background: var(--white);
+            padding: 60px 56px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        .form-header {
+            margin-bottom: 40px;
+        }
+
+        .form-eyebrow {
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .form-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .field-group {
+            margin-bottom: 28px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+        }
+
+        .upload-zone {
+            border: 1.5px dashed var(--border);
+            background: var(--paper);
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s;
+            position: relative;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--ink);
+            background: var(--cream);
+        }
+
+        .upload-zone input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .upload-main {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .upload-sub {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .file-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--ink);
+            color: var(--paper);
+            font-size: 11px;
+            padding: 5px 10px;
+            font-weight: 500;
+        }
+
+        .query-input {
+            width: 100%;
+            padding: 14px 16px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            border: 1.5px solid var(--border);
+            background: var(--paper);
+            color: var(--ink);
+            outline: none;
+            transition: border-color 0.2s;
+            border-radius: 0;
+        }
+
+        .query-input:focus { border-color: var(--ink); }
+        .query-input::placeholder { color: #bbb; }
+
+        .submit-btn {
+            width: 100%;
+            padding: 17px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 8px;
+        }
+
+        .submit-btn:hover { background: #a83824; }
+        .submit-btn:active { transform: scale(0.99); }
+
+        .error-bar {
+            background: #fff5f5;
+            border-left: 3px solid var(--accent);
+            padding: 12px 16px;
+            font-size: 13px;
+            color: var(--accent);
+            margin-bottom: 24px;
+        }
+
+        /* STATUS VIEW */
+        #statusView {
+            display: none;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .status-header {
+            margin-bottom: 32px;
+        }
+
+        .status-eyebrow {
+            font-size: 11px;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .status-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .log-container {
+            border: 1px solid var(--border);
+            background: var(--paper);
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 13px 18px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .log-entry:last-child { border-bottom: none; }
+
+        .log-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-top: 5px;
+            flex-shrink: 0;
+        }
+
+        .log-dot.success { background: #38a169; }
+        .log-dot.error { background: var(--accent); }
+
+        .log-text { line-height: 1.5; color: var(--ink); }
+
+        .pulse-bar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 18px;
+            background: var(--ink);
+            color: var(--paper);
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            margin-top: 0;
+        }
+
+        .pulse-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .pulse-dots span {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        .pulse-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .pulse-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        /* DONE VIEW */
+        #doneView {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .done-stamp {
+            display: inline-block;
+            border: 3px solid #38a169;
+            color: #38a169;
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 900;
+            padding: 10px 24px;
+            letter-spacing: 0.1em;
+            transform: rotate(-2deg);
+            width: fit-content;
+            margin-bottom: 8px;
+        }
+
+        .done-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .done-sub {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .download-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 17px;
+            background: var(--ink);
+            color: var(--white);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            transition: background 0.2s;
+        }
+
+        .download-btn:hover { background: #222; }
+
+        .again-btn {
+            padding: 15px;
+            background: transparent;
+            border: 1.5px solid var(--border);
+            color: var(--muted);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .again-btn:hover {
+            border-color: var(--ink);
+            color: var(--ink);
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-8px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* active agent highlight */
+        .agent-item.active {
+            border-color: var(--accent) !important;
+            background: #1a0e0b !important;
+        }
+
+        .agent-item.active .agent-dot {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .agent-item.done .agent-dot {
+            background: #38a169;
+        }
+
+        .agent-item.done .agent-num { color: #38a169; }
+
+        /* RESPONSIVE */
+        @media (max-width: 860px) {
+            .page { grid-template-columns: 1fr; }
+            .left-panel { padding: 40px 32px; }
+            .right-panel { padding: 40px 32px; }
+            .hero-title { font-size: 40px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+        <div class="logo-row">
+            <div class="logo-mark">📖</div>
+            <span class="logo-text">Research Analyzer</span>
+        </div>
+
+        <div class="hero-content">
+            <div class="issue-tag">Multi-Agent AI System</div>
+            <h1 class="hero-title">Find what<br>matters in<br><span>your papers.</span></h1>
+            <p class="hero-desc">Upload research PDFs, ask a question, and four specialized AI agents extract exact quotes with IEEE citations.</p>
+        </div>
+
+        <div class="agent-list">
+            <div class="agent-item" id="leftAgent1">
+                <span class="agent-num">01</span>
+                <div class="agent-info">
+                    <div class="agent-name">Extractor Agent</div>
+                    <div class="agent-role">Reads & chunks PDF content</div>
+                </div>
+                <div class="agent-dot"></div>
+            </div>
+            <div class="agent-item" id="leftAgent2">
+                <span class="agent-num">02</span>
+                <div class="agent-info">
+                    <div class="agent-name">Checker Agent</div>
+                    <div class="agent-role">Finds relevant sections</div>
+                </div>
+                <div class="agent-dot"></div>
+            </div>
+            <div class="agent-item" id="leftAgent3">
+                <span class="agent-num">03</span>
+                <div class="agent-info">
+                    <div class="agent-name">Quoter Agent</div>
+                    <div class="agent-role">Extracts exact sentences</div>
+                </div>
+                <div class="agent-dot"></div>
+            </div>
+            <div class="agent-item" id="leftAgent4">
+                <span class="agent-num">04</span>
+                <div class="agent-info">
+                    <div class="agent-name">Referencer Agent</div>
+                    <div class="agent-role">Builds IEEE citations</div>
+                </div>
+                <div class="agent-dot"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+
+        <!-- FORM VIEW -->
+        <div id="formView">
+            <div class="form-header">
+                <div class="form-eyebrow">Get Started</div>
+                <h2 class="form-title">Analyze your research</h2>
+            </div>
+
+            {% if error %}
+            <div class="error-bar">⚠ {{ error }}</div>
+            {% endif %}
+
+            <form id="analyzeForm">
+                <div class="field-group">
+                    <label class="field-label">Research Papers (PDF)</label>
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" name="papers" id="fileInput"
+                               accept=".pdf" multiple onchange="handleFiles(this)"/>
+                        <span class="upload-icon">📄</span>
+                        <div class="upload-main">Drop PDFs here or click to browse</div>
+                        <div class="upload-sub">Multiple files supported</div>
+                    </div>
+                    <div class="file-chips" id="fileChips"></div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Your Query</label>
+                    <input type="text" class="query-input" name="query" id="queryInput"
+                           placeholder="e.g. What are the limitations of EEG models?"
+                           required autocomplete="off"/>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    → Run Analysis
+                </button>
+            </form>
+        </div>
+
+        <!-- STATUS VIEW -->
+        <div id="statusView">
+            <div class="status-header">
+                <div class="status-eyebrow">Live Progress</div>
+                <h2 class="status-title">Agents are working...</h2>
+            </div>
+
+            <div class="log-container" id="logContainer">
+                <!-- logs appear here -->
+            </div>
+
+            <div class="pulse-bar" id="pulseBar">
+                <div class="pulse-dots">
+                    <span></span><span></span><span></span>
+                </div>
+                <span id="pulseText">Initializing agents...</span>
+            </div>
+        </div>
+
+        <!-- DONE VIEW -->
+        <div id="doneView">
+            <div class="done-stamp">COMPLETE</div>
+            <div>
+                <h2 class="done-title">Your report is ready.</h2>
+                <p class="done-sub">Quotes extracted with IEEE references.</p>
+            </div>
+            <a id="downloadBtn" href="#" class="download-btn">
+                ↓ Download PDF Report
+            </a>
+            <button class="again-btn" onclick="resetAll()">
+                ↺ Analyze Another Paper
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function handleFiles(input) {
+        const chips = document.getElementById("fileChips");
+        chips.innerHTML = "";
+        Array.from(input.files).forEach(file => {
+            const chip = document.createElement("div");
+            chip.className = "chip";
+            chip.innerHTML = `📄 ${file.name}`;
+            chips.appendChild(chip);
+        });
+    }
+
+    function addLog(message) {
+        const container = document.getElementById("logContainer");
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+
+        const isSuccess = message.includes("✅");
+        const isError = message.includes("❌");
+
+        const dot = document.createElement("div");
+        dot.className = `log-dot ${isSuccess ? "success" : isError ? "error" : ""}`;
+
+        const text = document.createElement("div");
+        text.className = "log-text";
+        text.textContent = message;
+
+        entry.appendChild(dot);
+        entry.appendChild(text);
+        container.appendChild(entry);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function setActiveAgent(step) {
+        for (let i = 1; i <= 4; i++) {
+            const el = document.getElementById(`leftAgent${i}`);
+            el.classList.remove("active", "done");
+            if (i < step) el.classList.add("done");
+            if (i === step) el.classList.add("active");
+        }
+    }
+
+    function setPulse(text) {
+        document.getElementById("pulseText").textContent = text;
+    }
+
+    document.getElementById("analyzeForm").addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const query = document.getElementById("queryInput").value.trim();
+        const files = document.getElementById("fileInput").files;
+
+        if (!query || files.length === 0) {
+            alert("Please upload PDFs and enter a query!");
+            return;
+        }
+
+        const formData = new FormData(this);
+
+        // switch views
+        document.getElementById("formView").style.display = "none";
+        document.getElementById("statusView").style.display = "flex";
+
+        fetch("/analyze", {
+            method: "POST",
+            body: formData
+        }).then(response => {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+
+            function read() {
+                reader.read().then(({ done, value }) => {
+                    if (done) return;
+
+                    const text = decoder.decode(value);
+                    const lines = text.split("\n");
+
+                    lines.forEach(line => {
+                        if (line.startsWith("data: ")) {
+                            const message = line.replace("data: ", "").trim();
+
+                            if (message.startsWith("DONE:")) {
+                                document.getElementById("pulseBar").style.display = "none";
+                                const result = message.replace("DONE:", "");
+
+                                if (result === "error") {
+                                    addLog("❌ Process stopped due to an error.");
+                                } else {
+                                    // mark all agents done
+                                    for (let i = 1; i <= 4; i++) {
+                                        document.getElementById(`leftAgent${i}`).classList.remove("active");
+                                        document.getElementById(`leftAgent${i}`).classList.add("done");
+                                    }
+                                    setTimeout(() => {
+                                        document.getElementById("statusView").style.display = "none";
+                                        document.getElementById("doneView").style.display = "flex";
+                                        document.getElementById("downloadBtn").href =
+                                            "/download?file=" + encodeURIComponent(result);
+                                    }, 800);
+                                }
+
+                            } else if (message) {
+                                addLog(message);
+
+                                // highlight active agent based on message
+                                if (message.includes("Step 1")) setActiveAgent(1), setPulse("Extracting PDF content...");
+                                else if (message.includes("Step 2")) setActiveAgent(2), setPulse("Checking relevance of chunks...");
+                                else if (message.includes("Step 3")) setActiveAgent(3), setPulse("Extracting exact quotes...");
+                                else if (message.includes("Step 4")) setActiveAgent(4), setPulse("Building IEEE references...");
+                                else if (message.includes("Saving")) setPulse("Generating your PDF report...");
+                            }
+                        }
+                    });
+                    read();
+                });
+            }
+            read();
+        });
+    });
+
+    function resetAll() {
+        document.getElementById("doneView").style.display = "none";
+        document.getElementById("formView").style.display = "block";
+        document.getElementById("logContainer").innerHTML = "";
+        document.getElementById("pulseBar").style.display = "flex";
+        document.getElementById("fileChips").innerHTML = "";
+        document.getElementById("analyzeForm").reset();
+        for (let i = 1; i <= 4; i++) {
+            const el = document.getElementById(`leftAgent${i}`);
+            el.classList.remove("active", "done");
+        }
+    }
+</script>
+
+</body>
+</html>
